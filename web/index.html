@@ -291,8 +291,31 @@
     clearTimeout(tt); tt=setTimeout(function(){toast.classList.remove('show');},1400);
   }
 
+  // ---- live server detection (gremlin/serve.py) ----
+  var LIVE=false, applyBtn=document.getElementById('apply');
+  fetch('/api/ping').then(function(r){return r.ok?r.json():null;}).then(function(j){
+    if(j&&j.ok){
+      LIVE=true;
+      applyBtn.textContent='Apply to dashboard';
+      applyBtn.classList.add('primary');
+      document.getElementById('export').classList.remove('primary');
+    }
+  }).catch(function(){/* opened as a static file — Apply stays mock-only */});
+
   // ---- buttons ----
-  document.getElementById('apply').addEventListener('click',function(){ recompute(); ping('Applied ✓'); });
+  applyBtn.addEventListener('click',function(){
+    recompute();
+    if(!LIVE){ ping('Applied to mock. Run gremlin/serve.py to apply for real.'); return; }
+    ping('Applying…');
+    fetch('/api/apply',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(buildConfig())})
+     .then(function(r){return r.json();})
+     .then(function(j){
+       if(j.error){ ping('Error: '+j.error); return; }
+       ping('On your real dashboard ✓ — refresh the stats view');
+     })
+     .catch(function(e){ ping('Apply failed: '+e); });
+  });
   document.getElementById('clear').addEventListener('click',function(){
     cells.forEach(function(c){c.dataset.level='0';}); ping('Grid cleared');
   });

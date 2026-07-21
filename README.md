@@ -36,7 +36,19 @@ If that's all good with you: enjoy making your dashboard ridiculous.
 Open `web/index.html` in any browser (double-click it, or host it on GitHub Pages).
 Edit the tiles, paint the heatmap, then hit **Copy for gremlin** to copy a config.
 
-### 2. Put it on your real dashboard
+### 1a. …or one-click Apply (recommended)
+Run the tiny local companion server and the **Apply** button renders straight to your
+real dashboard — no copy/paste, no separate command:
+
+```bash
+python gremlin/serve.py        # then open http://localhost:8765
+```
+
+The page detects the server, relabels the button **“Apply to dashboard,”** and each click
+POSTs your current drawing to `regen.py`. (Opened as a plain file instead, Apply just
+updates the mock and points you here.) Refresh the Claude stats view to see it.
+
+### 2. Or drive it from the command line
 Requires **Python 3**. From the repo root:
 
 ```bash
@@ -110,6 +122,7 @@ build and may drift as Claude Code changes.
 ```
 web/index.html              the editable dashboard mocker (standalone)
 gremlin/regen.py            the CLI that writes/pins/clears the fake logs
+gremlin/serve.py            local server so the mocker's Apply button renders for real
 gremlin/config.example.json a sample painted config (a little heart)
 skill/stats-gremlin/        a Claude Code skill wrapper (/stats-gremlin)
 scripts/install-task.ps1    register the nightly Windows task
