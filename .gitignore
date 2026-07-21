@@ -1,0 +1,17 @@
+# personal / generated
+gremlin/config.json
+**/last_run.json
+.stats-gremlin/
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# os / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/

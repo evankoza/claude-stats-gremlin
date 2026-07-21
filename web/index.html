@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stats Dashboard Mocker</title>
+<style>
+  :root{
+    --bg:#f1f2f4; --card:#ffffff; --tile:#f3f4f6; --tile-edit:#eef1fb;
+    --text:#1a1c1f; --muted:#697079; --line:#e4e6ea;
+    --seg-bg:#e8eaed; --seg-active:#ffffff; --seg-text:#3c4147;
+    --h0:#e7e9ee; --h1:#c3d5f7; --h2:#8fb0ef; --h3:#4f7de4; --h4:#2b5ad4;
+    --accent:#ef6248; --shadow:0 1px 3px rgba(0,0,0,.08),0 8px 30px rgba(0,0,0,.06);
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,"Apple Color Emoji","Segoe UI Emoji",sans-serif;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0e0f11; --card:#17181b; --tile:#212226; --tile-edit:#20283a;
+      --text:#f0f1f3; --muted:#9aa0a6; --line:#2a2c30;
+      --seg-bg:#26282c; --seg-active:#3a3d43; --seg-text:#e6e7ea;
+      --h0:#2a2d33; --h1:#9db6f0; --h2:#6f97ea; --h3:#3f6fe0; --h4:#2352c8;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 10px 40px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="light"]{
+    --bg:#f1f2f4; --card:#ffffff; --tile:#f3f4f6; --tile-edit:#eef1fb;
+    --text:#1a1c1f; --muted:#697079; --line:#e4e6ea;
+    --seg-bg:#e8eaed; --seg-active:#ffffff; --seg-text:#3c4147;
+    --h0:#e7e9ee; --h1:#c3d5f7; --h2:#8fb0ef; --h3:#4f7de4; --h4:#2b5ad4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 8px 30px rgba(0,0,0,.06);
+  }
+  :root[data-theme="dark"]{
+    --bg:#0e0f11; --card:#17181b; --tile:#212226; --tile-edit:#20283a;
+    --text:#f0f1f3; --muted:#9aa0a6; --line:#2a2c30;
+    --seg-bg:#26282c; --seg-active:#3a3d43; --seg-text:#e6e7ea;
+    --h0:#2a2d33; --h1:#9db6f0; --h2:#6f97ea; --h3:#3f6fe0; --h4:#2352c8;
+    --shadow:0 1px 3px rgba(0,0,0,.4),0 10px 40px rgba(0,0,0,.35);
+  }
+  html,body{margin:0; height:100%; background:var(--bg)}
+
+  *{box-sizing:border-box}
+  .wrap{
+    font-family:var(--font); color:var(--text); background:var(--bg);
+    min-height:100%; padding:28px 20px 48px; display:flex; flex-direction:column;
+    align-items:center; gap:20px; -webkit-font-smoothing:antialiased;
+  }
+  .stage{width:100%; max-width:560px; display:flex; flex-direction:column; gap:18px}
+
+  .brand{display:flex; align-items:center; gap:12px; padding-left:2px}
+  .brand svg{width:26px; height:26px; flex:none}
+  .brand h1{font-size:22px; font-weight:600; margin:0; letter-spacing:-.01em; text-wrap:balance}
+
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:18px;
+    padding:18px; box-shadow:var(--shadow);
+  }
+  .card-top{display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; gap:12px; flex-wrap:wrap}
+  .tabs,.range{display:flex; gap:2px; background:var(--seg-bg); padding:3px; border-radius:10px}
+  .seg{
+    appearance:none; border:0; background:transparent; color:var(--muted);
+    font:inherit; font-size:13px; font-weight:500; padding:5px 12px; border-radius:8px;
+    cursor:pointer; transition:background .15s,color .15s;
+  }
+  .seg.active{background:var(--seg-active); color:var(--seg-text); box-shadow:0 1px 2px rgba(0,0,0,.12)}
+  .seg:focus-visible{outline:2px solid var(--h3); outline-offset:1px}
+
+  .tiles{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px}
+  .tile{background:var(--tile); border-radius:12px; padding:11px 13px; min-width:0}
+  .tile-label{display:block; font-size:12px; color:var(--muted); margin-bottom:5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .tile-value{
+    display:block; font-size:19px; font-weight:650; letter-spacing:-.02em;
+    font-variant-numeric:tabular-nums; outline:none; border-radius:5px;
+    padding:1px 3px; margin:-1px -3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    transition:background .12s,box-shadow .12s;
+  }
+  .tile-value:hover{background:color-mix(in srgb,var(--h3) 10%,transparent)}
+  .tile-value:focus{background:var(--tile-edit); box-shadow:0 0 0 2px var(--h3)}
+
+  .heatmap{
+    display:grid; grid-template-columns:repeat(26,1fr); gap:3px;
+    margin:4px 0 14px; touch-action:none;
+  }
+  .cell{
+    aspect-ratio:1/1; border-radius:4px; background:var(--h0);
+    cursor:crosshair; transition:background .08s; min-width:0;
+  }
+  .cell[data-level="1"]{background:var(--h1)}
+  .cell[data-level="2"]{background:var(--h2)}
+  .cell[data-level="3"]{background:var(--h3)}
+  .cell[data-level="4"]{background:var(--h4)}
+  .cell:hover{box-shadow:0 0 0 2px color-mix(in srgb,var(--text) 35%,transparent)}
+
+  .foot{font-size:13px; color:var(--muted); margin:2px 0 0; line-height:1.5}
+  .foot select{
+    font:inherit; font-size:13px; color:var(--text); background:transparent;
+    border:0; border-bottom:1px dashed var(--muted); padding:0 2px 1px; cursor:pointer; border-radius:0;
+  }
+  .foot #mult{color:var(--text); font-weight:600; font-variant-numeric:tabular-nums}
+
+  /* ---- control bar ---- */
+  .controls{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:14px 16px; display:flex; flex-direction:column; gap:14px; box-shadow:var(--shadow);
+  }
+  .ctl-row{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+  .ctl-label{font-size:12px; color:var(--muted); font-weight:500; min-width:44px}
+  .brushes{display:flex; gap:6px}
+  .brush{
+    width:26px; height:26px; border-radius:7px; border:2px solid transparent; cursor:pointer;
+    padding:0; background:var(--h0); position:relative; transition:transform .1s;
+  }
+  .brush[data-level="1"]{background:var(--h1)} .brush[data-level="2"]{background:var(--h2)}
+  .brush[data-level="3"]{background:var(--h3)} .brush[data-level="4"]{background:var(--h4)}
+  .brush[data-level="0"]::after{
+    content:""; position:absolute; inset:6px; border-radius:3px;
+    background:linear-gradient(45deg,transparent 44%,var(--muted) 45%,var(--muted) 55%,transparent 56%);
+  }
+  .brush.sel{border-color:var(--text); transform:scale(1.06)}
+  .brush:focus-visible{outline:2px solid var(--h3); outline-offset:2px}
+
+  .btns{display:flex; gap:8px; margin-left:auto; flex-wrap:wrap}
+  .btn{
+    appearance:none; font:inherit; font-size:13px; font-weight:550; padding:8px 15px;
+    border-radius:9px; border:1px solid var(--line); background:var(--tile); color:var(--text);
+    cursor:pointer; transition:filter .12s,transform .05s;
+  }
+  .btn:hover{filter:brightness(1.06)} .btn:active{transform:translateY(1px)}
+  .btn:focus-visible{outline:2px solid var(--h3); outline-offset:2px}
+  .btn.primary{background:var(--h3); border-color:var(--h3); color:#fff}
+  .hint{font-size:12px; color:var(--muted); margin:0}
+
+  .toast{
+    position:fixed; left:50%; bottom:26px; transform:translate(-50%,20px);
+    background:var(--text); color:var(--card); font-size:13px; font-weight:600;
+    padding:9px 18px; border-radius:999px; opacity:0; pointer-events:none;
+    transition:opacity .2s,transform .2s; box-shadow:0 6px 24px rgba(0,0,0,.3); z-index:10;
+  }
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+  @media (max-width:460px){
+    .tiles{grid-template-columns:repeat(2,1fr)}
+    .heatmap{gap:2px}
+    .brand h1{font-size:19px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="var(--accent)" d="M12 1.4c.5 3.6 1.3 6 2.9 7.6 1.6 1.6 4 2.4 7.6 2.9v.2c-3.6.5-6 1.3-7.6 2.9-1.6 1.6-2.4 4-2.9 7.6h-.2c-.5-3.6-1.3-6-2.9-7.6C7.3 13.8 4.9 13 1.3 12.5v-.2c3.6-.5 6-1.3 7.6-2.9C10.5 7.8 11.3 5.4 11.8 1.8z"/></svg>
+      <h1>What's up next, <span contenteditable="true" spellcheck="false" id="who">you</span>?</h1>
+    </div>
+
+    <section class="card" aria-label="Usage dashboard mock">
+      <div class="card-top">
+        <div class="tabs" role="tablist">
+          <button class="seg active" role="tab">Overview</button>
+          <button class="seg" role="tab">Models</button>
+        </div>
+        <div class="range" role="group" aria-label="Time range">
+          <button class="seg active">All</button>
+          <button class="seg">30d</button>
+          <button class="seg">7d</button>
+        </div>
+      </div>
+
+      <div class="tiles" id="tiles">
+        <div class="tile"><span class="tile-label">Sessions</span><span class="tile-value" contenteditable="true" spellcheck="false">2,170</span></div>
+        <div class="tile"><span class="tile-label">Messages</span><span class="tile-value" contenteditable="true" spellcheck="false">119,829</span></div>
+        <div class="tile"><span class="tile-label">Total tokens</span><span class="tile-value" contenteditable="true" spellcheck="false" id="tokens">994.0B</span></div>
+        <div class="tile"><span class="tile-label">Active days</span><span class="tile-value" contenteditable="true" spellcheck="false">183</span></div>
+        <div class="tile"><span class="tile-label">Current streak</span><span class="tile-value" contenteditable="true" spellcheck="false">183d</span></div>
+        <div class="tile"><span class="tile-label">Longest streak</span><span class="tile-value" contenteditable="true" spellcheck="false">183d</span></div>
+        <div class="tile"><span class="tile-label">Peak hour</span><span class="tile-value" contenteditable="true" spellcheck="false">2 AM</span></div>
+        <div class="tile"><span class="tile-label">Favorite model</span><span class="tile-value" contenteditable="true" spellcheck="false">Fable 5</span></div>
+      </div>
+
+      <div class="heatmap" id="heatmap" aria-label="Activity heatmap — click or drag to paint"></div>
+
+      <p class="foot">You've used <span id="mult">~1,725,761×</span> more tokens than
+        <select id="book">
+          <option value="123000">The Hobbit</option>
+          <option value="104000">Harry Potter and the Philosopher's Stone</option>
+          <option value="156000">Pride and Prejudice</option>
+          <option value="576000" selected>The Lord of the Rings</option>
+          <option value="587000">War and Peace</option>
+        </select>.
+      </p>
+    </section>
+
+    <section class="controls" aria-label="Editor controls">
+      <div class="ctl-row">
+        <span class="ctl-label">Brush</span>
+        <div class="brushes" id="brushes">
+          <button class="brush" data-level="0" title="Erase"></button>
+          <button class="brush" data-level="1" title="Level 1"></button>
+          <button class="brush" data-level="2" title="Level 2"></button>
+          <button class="brush" data-level="3" title="Level 3"></button>
+          <button class="brush sel" data-level="4" title="Level 4"></button>
+        </div>
+        <div class="btns">
+          <button class="btn" id="rand">Randomize</button>
+          <button class="btn" id="clear">Clear grid</button>
+          <button class="btn" id="theme">Theme</button>
+          <button class="btn" id="apply">Apply</button>
+          <button class="btn primary" id="export">Copy for gremlin</button>
+        </div>
+      </div>
+      <p class="hint">Click a tile to edit its value. Pick a brush, then click or drag across the grid to paint. <strong>Apply</strong> commits + recomputes the book comparison. <strong>Copy for gremlin</strong> copies a config JSON — feed it to <code>gremlin/regen.py --config &lt;file&gt;</code> (or paste it to Claude Code with the stats-gremlin skill) to render it on your real dashboard.</p>
+    </section>
+  </div>
+  <div class="toast" id="toast">Applied</div>
+</div>
+
+<script>
+(function(){
+  var COLS=26, ROWS=7, N=COLS*ROWS;
+  var heat=document.getElementById('heatmap');
+  var brush=4, painting=false;
+
+  // build grid
+  for(var i=0;i<N;i++){
+    var c=document.createElement('div');
+    c.className='cell'; c.dataset.level='0';
+    heat.appendChild(c);
+  }
+  var cells=[].slice.call(heat.children);
+
+  function paint(cell){ if(cell&&cell.classList.contains('cell')) cell.dataset.level=String(brush); }
+
+  heat.addEventListener('pointerdown',function(e){
+    if(!e.target.classList.contains('cell'))return;
+    painting=true; heat.setPointerCapture(e.pointerId); paint(e.target); e.preventDefault();
+  });
+  heat.addEventListener('pointermove',function(e){
+    if(!painting)return;
+    var el=document.elementFromPoint(e.clientX,e.clientY); paint(el);
+  });
+  function stop(){painting=false;}
+  heat.addEventListener('pointerup',stop);
+  heat.addEventListener('pointercancel',stop);
+  window.addEventListener('pointerup',stop);
+
+  // brush picker
+  var brushes=document.getElementById('brushes');
+  brushes.addEventListener('click',function(e){
+    var b=e.target.closest('.brush'); if(!b)return;
+    brush=+b.dataset.level;
+    brushes.querySelectorAll('.brush').forEach(function(x){x.classList.toggle('sel',x===b);});
+  });
+
+  // segmented toggles (cosmetic, like the real one)
+  document.querySelectorAll('.tabs,.range').forEach(function(grp){
+    grp.addEventListener('click',function(e){
+      var s=e.target.closest('.seg'); if(!s)return;
+      grp.querySelectorAll('.seg').forEach(function(x){x.classList.toggle('active',x===s);});
+    });
+  });
+
+  // keep tile edits single-line
+  document.querySelectorAll('[contenteditable]').forEach(function(el){
+    el.addEventListener('keydown',function(e){ if(e.key==='Enter'){e.preventDefault(); el.blur();} });
+  });
+
+  // ---- token parsing + book comparison ----
+  function parseTokens(str){
+    str=(str||'').trim().replace(/,/g,'');
+    var m=str.match(/^([\d.]+)\s*([kmbtKMBT])?/);
+    if(!m)return NaN;
+    var n=parseFloat(m[1]); if(isNaN(n))return NaN;
+    var mult={k:1e3,m:1e6,b:1e9,t:1e12}[(m[2]||'').toLowerCase()]||1;
+    return n*mult;
+  }
+  function recompute(){
+    var tok=parseTokens(document.getElementById('tokens').textContent);
+    var book=+document.getElementById('book').value;
+    var el=document.getElementById('mult');
+    if(isNaN(tok)||!book){ el.textContent='~?×'; return; }
+    var x=Math.max(0,Math.round(tok/book));
+    el.textContent='~'+x.toLocaleString('en-US')+'×';
+  }
+  document.getElementById('book').addEventListener('change',recompute);
+  document.getElementById('tokens').addEventListener('input',recompute);
+
+  // ---- toast ----
+  var toast=document.getElementById('toast'), tt;
+  function ping(msg){
+    toast.textContent=msg||'Applied'; toast.classList.add('show');
+    clearTimeout(tt); tt=setTimeout(function(){toast.classList.remove('show');},1400);
+  }
+
+  // ---- buttons ----
+  document.getElementById('apply').addEventListener('click',function(){ recompute(); ping('Applied ✓'); });
+  document.getElementById('clear').addEventListener('click',function(){
+    cells.forEach(function(c){c.dataset.level='0';}); ping('Grid cleared');
+  });
+  document.getElementById('theme').addEventListener('click',function(){
+    var cur=document.documentElement.getAttribute('data-theme');
+    if(!cur){ cur=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'; }
+    document.documentElement.setAttribute('data-theme', cur==='dark'?'light':'dark');
+  });
+
+  // ---- randomize (gremlin-flavored) ----
+  function rint(a,b){return Math.floor(Math.random()*(b-a+1))+a;}
+  function fmt(n){return n.toLocaleString('en-US');}
+  var models=['Fable 5','Opus 4.8','Sonnet 5','Haiku 4.5','Opus 4.7'];
+  var hours=['12 AM','1 AM','2 AM','3 AM','4 AM','11 PM','2 PM','9 AM'];
+  document.getElementById('rand').addEventListener('click',function(){
+    var vals=document.querySelectorAll('.tile-value');
+    var streak=rint(120,183)+'d';
+    vals[0].textContent=fmt(rint(400,9000));                    // sessions
+    vals[1].textContent=fmt(rint(40000,300000));                // messages
+    vals[2].textContent=(rint(200,3500)/10).toFixed(1)+'B';     // tokens
+    vals[3].textContent=fmt(rint(90,183));                      // active days
+    vals[4].textContent=streak; vals[5].textContent=streak;     // streaks
+    vals[6].textContent=hours[rint(0,hours.length-1)];          // peak hour
+    vals[7].textContent=models[rint(0,models.length-1)];        // model
+    // paint the grid with a linear-uniform spread -> visible gradient
+    cells.forEach(function(c){
+      var r=Math.random();
+      c.dataset.level = String(r<.18?0 : r<.42?1 : r<.68?2 : r<.88?3 : 4);
+    });
+    recompute(); ping('Rerolled ✨');
+  });
+
+  // ---- export painted grid + values for the gremlin ----
+  var MODEL_IDS={'fable 5':'claude-fable-5','fable':'claude-fable-5',
+    'opus 4.8':'claude-opus-4-8','opus 4.7':'claude-opus-4-7',
+    'sonnet 5':'claude-sonnet-5','haiku 4.5':'claude-haiku-4-5-20251001'};
+  function parseHour(txt){
+    var m=(txt||'').trim().match(/(\d{1,2})\s*(am|pm)?/i); if(!m)return 2;
+    var h=(+m[1])%12; if(/pm/i.test(m[2]||''))h+=12; return h;
+  }
+  function buildConfig(){
+    var grid=[];
+    for(var r=0;r<ROWS;r++){var row=[];for(var c=0;c<COLS;c++){row.push(+cells[r*COLS+c].dataset.level);}grid.push(row);}
+    var v=document.querySelectorAll('.tile-value');
+    var model=(v[7].textContent||'').trim().toLowerCase();
+    return {version:1, rows:ROWS, cols:COLS, grid:grid,
+      tokens:(v[2].textContent||'994B').trim(),
+      peak_hour:parseHour(v[6].textContent),
+      model:MODEL_IDS[model]||'claude-fable-5',
+      name:(document.getElementById('who').textContent||'you').trim()};
+  }
+  document.getElementById('export').addEventListener('click',function(){
+    var json=JSON.stringify(buildConfig(),null,0);
+    function ok(){ping('Config copied ✓');}
+    function fallback(){
+      var ta=document.createElement('textarea'); ta.value=json;
+      ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta);
+      ta.select(); try{document.execCommand('copy');}catch(e){} ta.remove(); ok();
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(json).then(ok,fallback);
+    } else { fallback(); }
+  });
+
+  // seed an initial varied grid + comparison
+  cells.forEach(function(c){var r=Math.random(); c.dataset.level=String(r<.2?0:r<.45?1:r<.7?2:r<.9?3:4);});
+  recompute();
+})();
+</script>
+</body>
+</html>
